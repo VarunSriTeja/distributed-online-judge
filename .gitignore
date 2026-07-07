@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.DS_Store
+postgres_data/
+backend/judge_tmp/*
+!backend/judge_tmp/.gitkeep
+node_modules/
+frontend/dist/
