@@ -25,7 +25,8 @@ project.
 - Admin-only problem and test-case management (create/update/delete
   problems, add hidden/sample test cases).
 - Public problem list and detail pages.
-- Code submission in Python or C++, queued and judged asynchronously.
+- Monaco-powered code submission in Python or C++, queued and judged
+  asynchronously with inline result polling on the submit page.
 - **Real Docker sandbox judging** — no simulated results: submitted code is
   actually compiled/run against every test case, in an isolated container,
   per test case.
@@ -43,7 +44,7 @@ project.
 | Queue          | Redis + Celery                                    |
 | Sandbox        | Docker SDK for Python (sibling containers)        |
 | Auth           | JWT (PyJWT) + bcrypt (passlib)                    |
-| Frontend       | React, TypeScript, Vite, Axios, React Router      |
+| Frontend       | React, TypeScript, Vite, Axios, React Router, Monaco Editor |
 | Testing        | Pytest                                            |
 | Orchestration  | Docker Compose                                    |
 
@@ -83,8 +84,9 @@ project.
 1. User signs up / logs in → backend returns a JWT.
 2. Admin creates a problem and its test cases (some `is_sample`, some
    `is_hidden`).
-3. User opens a problem, writes code, and submits it → backend creates a
-   `Submission` row (`QUEUED` / `PENDING`) and enqueues a Celery task.
+3. User opens a problem, writes code in the Monaco editor, and submits it →
+   backend creates a `Submission` row (`QUEUED` / `PENDING`) and enqueues a
+   Celery task.
 4. The `worker` container picks up the task:
    - loads the submission, problem, and all test cases,
    - sets status `RUNNING`,
@@ -281,16 +283,31 @@ curl http://localhost:8000/submissions/me -H "Authorization: Bearer <TOKEN>"
 
 - Production-grade sandbox isolation (gVisor/Kata/managed sandbox).
 - Real memory measurement per submission.
-- Code editor (e.g. Monaco) instead of a plain textarea.
 - Leaderboard and contest support.
 - Production frontend build + static hosting; CI/CD.
 
 ## Screenshots
 
-_Add screenshots here before publishing, e.g.:_
+### Problem List
 
-- `docs/screenshots/problem-list.png` — Problem list page
-- `docs/screenshots/problem-detail.png` — Problem detail page
-- `docs/screenshots/submit-code.png` — Submit code page
-- `docs/screenshots/submission-accepted.png` — Submission detail (ACCEPTED)
-- `docs/screenshots/my-submissions.png` — My Submissions page
+![Problem list page](docs/screenshots/problem-list.png)
+
+### Problem Detail
+
+![Problem detail page](docs/screenshots/problem-detail.png)
+
+### Submit Code
+
+![Submit code page with Monaco editor](docs/screenshots/submit-code.png)
+
+### Accepted Submission
+
+![Submission accepted result](docs/screenshots/submission-accepted.png)
+
+### Error Result
+
+![Runtime or compile error output](docs/screenshots/error-result.png)
+
+### My Submissions
+
+![My Submissions page](docs/screenshots/my-submissions.png)

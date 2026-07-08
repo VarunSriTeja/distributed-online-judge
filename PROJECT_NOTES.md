@@ -1,6 +1,6 @@
 # Distributed Online Judge — Project Notes
 
-## Final summary (after Phase 7)
+## Final summary (after Phase 7 + submit UX upgrade)
 
 Project status: **feature-complete for its stated scope**, all 7 planned phases done.
 
@@ -18,9 +18,9 @@ Project status: **feature-complete for its stated scope**, all 7 planned phases 
 - Submissions (auth required): `POST /submissions`, `GET /submissions/{id}` (owner/ADMIN), `GET /submissions/me`
 - `GET /health`
 
-**Frontend pages:** Signup, Login, Problem List, Problem Detail, Submit Code,
-Submission Detail (polls until done), My Submissions, Admin Create Problem,
-Admin Add Test Case.
+**Frontend pages:** Signup, Login, Problem List, Problem Detail, Submit Code
+(Monaco editor + inline result polling), Submission Detail (polls until done),
+My Submissions, Admin Create Problem, Admin Add Test Case.
 
 **Judge workflow:** submit → `QUEUED`/`PENDING` row + Celery task enqueued →
 worker sets `RUNNING` → runs code against test cases one-by-one in a fresh,
@@ -49,7 +49,7 @@ docker compose exec frontend npm run build
 - **Database**: PostgreSQL, connected via `DATABASE_URL` built from env vars (`app/core/config.py`).
 - **Queue**: Redis (broker + result backend) used by Celery (`app/workers/celery_app.py`) for submission judging.
 - **Docker Compose**: `db` (Postgres), `redis`, `backend` (FastAPI, hot-reload via mounted volume), `worker` (Celery, same image/volume as backend + Docker socket + shared `judge_tmp` dir for sandboxed judging), `frontend` (Vite dev server, port 5173).
-- **frontend/**: React + TypeScript + Vite SPA, plain CSS, Axios (`src/api/client.ts`), React Router (`src/App.tsx`). Auth state via React Context (`src/context/AuthContext.tsx`), JWT stored in `localStorage`.
+- **frontend/**: React + TypeScript + Vite SPA, plain CSS, Axios (`src/api/client.ts`), React Router (`src/App.tsx`), Monaco Editor for code input. Auth state via React Context (`src/context/AuthContext.tsx`), JWT stored in `localStorage`.
 
 ## Completed — Phase 1
 
@@ -122,7 +122,7 @@ docker compose exec frontend npm run build
 - `src/context/AuthContext.tsx` — holds `token`/`user`/`loading`; on mount (or token change) calls `GET /auth/me` to hydrate `user` (needed for role-based nav/admin gating); `login()`/`logout()` write/clear `localStorage`.
 - `src/components/ProtectedRoute.tsx` — redirects to `/login` if no token; renders "Admin access required." if `adminOnly` and the user isn't `ADMIN`.
 - `src/components/NavBar.tsx` — Problems, My Submissions (if logged in), Admin: Create Problem / Admin: Add Test Case (if `ADMIN`), Login/Signup or Logout.
-- Pages (`src/pages/`): `SignupPage`, `LoginPage`, `ProblemListPage` (`GET /problems`), `ProblemDetailPage` (`GET /problems/{slug}`), `SubmitCodePage` (language select + textarea, `POST /submissions`, redirects to the submission's detail page), `SubmissionDetailPage` (`GET /submissions/{id}`, polls every 1s via `setInterval` while `QUEUED`/`RUNNING`, stops on `COMPLETED`/`FAILED` or on error), `MySubmissionsPage` (`GET /submissions/me`, newest first per backend ordering), `AdminCreateProblemPage` (`POST /admin/problems`), `AdminAddTestCasePage` (`POST /admin/problems/{id}/testcases`).
+- Pages (`src/pages/`): `SignupPage`, `LoginPage`, `ProblemListPage` (`GET /problems`), `ProblemDetailPage` (`GET /problems/{slug}`), initial `SubmitCodePage` (language select + textarea, `POST /submissions`, redirects to the submission detail page; later upgraded to Monaco + inline result polling), `SubmissionDetailPage` (`GET /submissions/{id}`, polls every 1s via `setInterval` while `QUEUED`/`RUNNING`, stops on `COMPLETED`/`FAILED` or on error), `MySubmissionsPage` (`GET /submissions/me`, newest first per backend ordering), `AdminCreateProblemPage` (`POST /admin/problems`), `AdminAddTestCasePage` (`POST /admin/problems/{id}/testcases`).
 - `frontend/Dockerfile` — `node:20-alpine`, `npm install`, runs `npm run dev` (Vite dev server, not a production build — this is a dev-mode container, matching the "functional MVP" scope).
 - `docker-compose.yml`: new `frontend` service, port `5173:5173`, bind-mounts `./frontend:/app` with an anonymous `/app/node_modules` volume (so the container's installed dependencies aren't shadowed by the host mount), `VITE_API_BASE_URL=http://localhost:8000` (must be host-reachable since it's called from the user's browser, not from inside the Docker network).
 - `backend/app/main.py` — added `CORSMiddleware` allowing `http://localhost:5173` (only backend change this phase).
@@ -144,6 +144,23 @@ docker compose exec frontend npm run build
 - **Frontend production build verified**: `docker compose exec frontend npm run build` runs `tsc -b && vite build` successfully (101 modules, ~226KB JS / ~2KB CSS bundle) — confirms the codebase is production-buildable even though the Docker service itself runs the dev server.
 - **README.md rewritten** to be GitHub-presentable: overview, features, tech stack, text architecture diagram, system workflow, folder structure, setup, sample problem + accepted Python/C++ solutions, API reference, manual verification checklist, known limitations, future improvements, and a screenshots placeholder section.
 - **Full-stack re-verification after all changes**: `docker compose up -d --build` (5/5 services up) → `curl /health` OK → `pytest` 29/29 → `npm run build` OK → end-to-end curl flow (signup → promote admin → create problem + test case → submit Python → poll → `COMPLETED`/`ACCEPTED`) confirmed still working. Manual browser UI testing (done outside this session, per user confirmation): signup/login, Python `ACCEPTED`, Python `WRONG_ANSWER`, submission detail page, My Submissions page — all working.
+
+## Completed — Frontend submit UX upgrade
+
+- Added Monaco Editor to the frontend via `@monaco-editor/react` and `monaco-editor`.
+- `SubmitCodePage` was redesigned from a simple textarea/redirect flow into a two-panel submit workspace:
+  - Left panel: title, difficulty, statement, input format, output format, constraints, sample input, sample output.
+  - Right panel: language selector (`python`/`cpp`), Monaco editor, submit button, and inline result panel.
+- Added default starter code:
+  - Python: reads two integers and prints their sum.
+  - C++: reads two integers and prints their sum.
+- Submit flow now stays on the same page. After `POST /submissions`, the page polls `GET /submissions/{id}` every 1 second until `COMPLETED` or `FAILED`.
+- Result panel shows `status`, `verdict`, `runtime_ms`, `memory_kb`, and `error_message` without navigating away.
+- Runtime/compile error messages now render in a full-width, preformatted error box so tracebacks and compiler output are readable.
+- Added responsive plain-CSS layout: side-by-side panels on desktop, stacked panels on smaller screens.
+- No backend files or APIs were changed for this upgrade.
+- Verified with `npm run build` in `frontend/`.
+- Docker note: because `docker-compose.yml` keeps an anonymous `/app/node_modules` volume for the frontend service, the running frontend container also needed `npm install` after adding Monaco packages; then the frontend container was restarted so Vite could re-optimize dependencies on `localhost:5173`.
 
 ## Known limitations
 
@@ -179,6 +196,5 @@ All 7 planned phases are complete. If continued further, in rough priority order
 - Production-grade sandbox isolation (gVisor/Kata/managed sandbox) to replace
   the local Docker-socket sharing pattern.
 - Real per-submission memory measurement (replace the `memory_kb` placeholder).
-- Code editor (e.g. Monaco) instead of a plain textarea.
 - Production frontend build + static hosting; CI/CD.
 - Leaderboard, contests, plagiarism detection.
