@@ -250,16 +250,6 @@ curl http://localhost:8000/submissions/me -H "Authorization: Bearer <TOKEN>"
 - `GET /submissions/{id}` — owner or ADMIN only
 - `GET /submissions/me` — your own submissions, newest first
 
-## Manual verification checklist
-
-1. [ ] Signup and login on http://localhost:5173
-2. [ ] Promote that user to ADMIN via SQL, log out/in
-3. [ ] Create a problem (Admin: Create Problem)
-4. [ ] Add at least one sample and one hidden test case (Admin: Add Test Case)
-5. [ ] As a normal user, submit an accepted Python solution → see `ACCEPTED`
-6. [ ] Submit an intentionally wrong Python solution → see `WRONG_ANSWER`
-7. [ ] Submit an accepted C++ solution → see `ACCEPTED`
-8. [ ] Check **My Submissions** — all attempts listed, newest first
 
 ## Known limitations
 
