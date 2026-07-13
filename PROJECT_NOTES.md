@@ -162,6 +162,24 @@ docker compose exec frontend npm run build
 - Verified with `npm run build` in `frontend/`.
 - Docker note: because `docker-compose.yml` keeps an anonymous `/app/node_modules` volume for the frontend service, the running frontend container also needed `npm install` after adding Monaco packages; then the frontend container was restarted so Vite could re-optimize dependencies on `localhost:5173`.
 
+## Completed — Documentation, screenshots, and GitHub publish update
+
+- Updated `README.md` so it reflects the current Monaco-powered submit flow instead of describing Monaco as future work.
+- Added GitHub-rendered screenshots under `docs/screenshots/`:
+  - `problem-list.png`
+  - `problem-detail.png`
+  - `submit-code.png`
+  - `submission-accepted.png`
+  - `error-result.png`
+  - `my-submissions.png`
+- Replaced the README screenshot placeholder list with embedded image sections for Problem List, Problem Detail, Submit Code, Accepted Submission, Error Result, and My Submissions.
+- Updated `PROJECT_NOTES.md` to document the submit UX upgrade, dependency changes, Docker frontend dependency note, and verification status.
+- Added `frontend/package-lock.json` after installing Monaco dependencies so frontend installs are reproducible.
+- Committed and pushed the completed update to GitHub:
+  - Commit: `268bcc2 Improve submit experience with Monaco editor`
+  - Branch: `main`
+  - Remote: `origin` (`https://github.com/VarunSriTeja/distributed-online-judge.git`)
+
 ## Known limitations
 
 - The frontend container runs Vite's **dev server**, not a production build — fine for local development; `npm run build` inside the container confirms a production bundle *can* be produced, but nothing serves it automatically.
